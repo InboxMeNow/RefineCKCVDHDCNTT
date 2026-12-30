@@ -1,0 +1,41 @@
+\section{Kết luận}
+\subsection{Tổng kết công việc}
+Nhóm đã xây dựng LightWaveDehaze để khử sương trên ảnh đơn. Mô hình giữ nhánh Wavelet--Mamba\them{ của WDMamba} để phục hồi dải tần số thấp và dùng DEN tinh gọn để tinh chỉnh ảnh sau tái tạo. Nhóm bổ sung FeatureAdapter để hiệu chỉnh feature map và DetailAdapter để hiệu chỉnh ảnh RGB, \xoa{sau đó tinh chỉnh mô hình bằng}\them{và huấn luyện mô hình bằng} hàm loss kết hợp MSE, L1 và sai số biên.
+
+Nhóm đã so sánh LightWaveDehaze với sáu phương pháp trên SOTS-ITS, SOTS-OTS, I-HAZE và O-HAZE. So với WDMamba, mô hình giảm 33.74\% số tham số\xoa{ và 26.44\% GFLOPs}, đồng thời tăng thông lượng từ 6.77\% đến 33.63\% trên GPU A100. SSIM \xoa{tăng trên cả bốn tập}\them{cao hơn 0.0005-0.0059 trên cả bốn tập}; PSNR giảm trên hai tập sương nhân tạo và tăng trên hai tập sương thực.\them{ Trên hai tập SOTS, mô hình đạt cả ba ngưỡng PSNR, SSIM và QSS mà nhóm đặt ra.}
+
+Nhóm cũng đã thực hiện tám nhóm thí nghiệm ablation trên SOTS-ITS để đánh giá các lựa chọn kiến trúc và hàm loss. Khi giữ nguyên DEN tinh gọn, việc bổ sung cả hai adapter làm PSNR tăng từ 29.312 lên 29.727 dB, trong khi thông lượng giảm từ 36.020 xuống 34.628 FPS.
+
+\themkhoi{%
+\subsection{Hạn chế}\label{sec:hanche}
+Hạn chế lớn nhất là nhóm chưa đo trên thiết bị biên. Mọi số FPS đều lấy trên GPU A100 80GB, nên chưa thể kết luận mô hình chạy được theo thời gian thực trên Edge Camera.
+
+So sánh với các phương pháp khác cũng chưa hoàn toàn công bằng. Các mạng đối chứng dùng trọng số công bố, còn LightWaveDehaze được huấn luyện riêng cho từng tập. MB-TaylorFormer V2 và UDPNet trong phép đo của nhóm thấp hơn công bố từ 3.86 đến 7.23 dB mà chưa rõ nguyên nhân.
+
+Kết quả trên sương thực chỉ dựa vào năm ảnh kiểm thử mỗi tập. Tám nhóm ablation chỉ thực hiện trên SOTS-ITS với một random seed, nên các chênh lệch nhỏ có thể nằm trong dao động giữa các lần huấn luyện.
+
+Về chất lượng, PSNR của LightWaveDehaze thấp hơn WDMamba trên cả hai tập sương nhân tạo. Báo cáo cũng chưa có hình so sánh ảnh khôi phục, nên người đọc chưa tự đánh giá được sương còn sót và sai lệch màu.
+
+\subsection{Hướng phát triển}
+Việc đầu tiên là đo lại FPS và GFLOPs của mọi phương pháp bằng cùng một chương trình, cùng độ phân giải và cùng cách đếm. Bước tiếp theo là đo độ trễ, bộ nhớ và công suất trên một thiết bị biên như NVIDIA Jetson, đồng thời đối chiếu với HazeWaveNet \cite{hazewavenet}.
+
+Để tách đóng góp của kiến trúc, WDMamba cần được huấn luyện lại trên cùng cách chia I-HAZE và O-HAZE, và các cấu hình chính cần được lặp lại với nhiều seed.
+
+Để thu hẹp khoảng cách PSNR, có thể thử lại self-guided contrastive regularization của WDMamba. Theo công bố, huấn luyện có contrastive regularization và self-guided contrastive regularization đạt 32.15 dB trên RESIDE-6K, so với 31.46 dB khi không dùng \cite{wdmamba}. Thành phần này chỉ dùng khi huấn luyện nên không làm chậm suy luận.
+}
+
+\subsection{Phân chia công việc}
+Bảng \ref{tab:phancong} phân chia ba mảng công việc của Nhóm 20: phát triển mô hình, thực nghiệm và phân tích kết quả.
+\begin{table}[H]
+\caption{Phân công công việc và tỷ lệ đóng góp của các thành viên Nhóm 20.}
+\label{tab:phancong}
+\centering\small
+\definecolor{dau}{HTML}{BBDAED}\definecolor{than}{HTML}{EAF4FB}
+\begin{tabular}{L{1.9cm}L{3.5cm}|L{4.9cm}L{2.3cm}|}
+\rowcolor{dau}\bh{Mã SV} & \bh{Họ và tên} & \bh{Công việc} & \bh{Tỷ lệ đóng góp}\\\hline
+\rowcolor{than}23020140 & Lương Duy Quân & Chủ trì thiết kế LightWaveDehaze; tinh gọn DEN, tích hợp hai adapter và xây dựng hàm loss. & 35\%\\
+\rowcolor{than}23020144 & Lê Minh Sơn & Phụ trách thực nghiệm: chuẩn bị dữ liệu, huấn luyện mô hình, đo chất lượng và tốc độ; chạy các cấu hình ablation. & 35\%\\
+\rowcolor{than}23020171 & Nguyễn Khánh Việt & Đối chiếu kết quả với các mô hình tham chiếu, phân tích đánh đổi giữa chất lượng và tốc độ; lập biểu đồ và biên soạn báo cáo. & 30\%\\\hline
+\end{tabular}
+\end{table}
+\newpage

@@ -1,0 +1,44 @@
+\section{Giới thiệu}
+\subsection{Bối cảnh và đặt vấn đề}
+Sương mù làm ánh sáng từ vật thể bị suy giảm trên đường truyền đến cảm biến, đồng thời bị ánh sáng tán xạ từ môi trường. Ảnh quan sát vì vậy giảm độ tương phản, lệch màu và bị che khuất đồng thời làm mất khả năng phân biệt các chi tiết ở xa. Những đường biên quan trọng như mép phương tiện, biển báo hoặc người đi bộ có thể trở nên mờ nhạt. Sự suy giảm không đồng đều theo chiều sâu cảnh khiến một phép tăng tương phản toàn cục khó phục hồi đồng thời cả vùng gần và vùng xa.
+
+Trong camera giám sát và giao thông thông minh, ảnh kém chất lượng vừa ảnh hưởng tới quan sát của con người vừa có thể gây khó khăn cho các hệ thống thị giác máy tính. Khử sương có tiềm năng đóng vai trò tiền xử lý cho phát hiện đối tượng (Object Detection) và theo dõi đối tượng (Object Tracking). Tuy nhiên, cải thiện chất lượng ảnh theo PSNR hoặc SSIM chưa đủ để khẳng định tăng độ chính xác phát hiện hay độ ổn định\xoa{ }. Các tác vụ này cần bộ đo và thực nghiệm riêng.
+
+Đối với Edge Camera, một phần hoặc toàn bộ xử lý được đặt gần cảm biến, trên thiết bị có ngân sách bộ nhớ, năng lượng và tính toán giới hạn. Mô hình phục hồi có hiệu suất cao nhưng độ trễ lớn có thể trở thành điểm nghẽn của toàn bộ chuỗi xử lý. Do đó, đề tài xem hiệu suất và tốc độ suy luận là hai yêu cầu đồng thời, thay vì chỉ tối đa hóa chỉ một mục tiêu.
+
+\subsection{Phát biểu bài toán Single-Image Dehazing}
+Cho ảnh có sương $I\in\mathbb{R}^{3\times H\times W}$, mục tiêu là ước lượng ảnh sạch $J$ cùng kích thước. Với học có giám sát, mô hình $f_\theta$ nhận $I$ và dự đoán $Y=f_\theta(I)$, trong đó $\theta$ là tập tham số học được từ các cặp ảnh có sương và ảnh sạch.
+
+Mô hình tán xạ khí quyển (Atmospheric Scattering Model) thường dùng để diễn giải quá trình tạo ảnh là
+\begin{equation}
+I(x)=J(x)t(x)+A\bigl(1-t(x)\bigr),\qquad t(x)=e^{-\beta d(x)}.
+\end{equation}
+Ở đây, $x$ là vị trí ảnh; $I(x)$ là cường độ RGB quan sát; $J(x)$ là ảnh sạch; $t(x)\in[0,1]$ là hệ số truyền sáng; $A$ là ánh sáng khí quyển, thường được biểu diễn bằng một vector RGB; $\beta$ là hệ số tán xạ và $d(x)$ là độ sâu. Thành phần $J(x)t(x)$ suy yếu khi khoảng cách tăng, trong khi $A(1-t(x))$ làm màu ảnh tiến gần màu ánh sáng khí quyển.
+
+Khi biết trước bản đồ độ truyền sáng $t$ và ánh sáng khí quyển $A$, ảnh không sương mù có thể được khôi phục thông qua biểu thức $J(x)=[I(x)-A]/t(x)+A$. Tuy nhiên, khi $t(x)$ tiến gần về 0, quá trình khôi phục trở nên thiếu ổn định do nhiễu trong ảnh quan sát bị khuếch đại đáng kể. Bên cạnh đó, việc đồng thời xác định $J$, $t$ và $A$ từ một ảnh đầu vào duy nhất không đảm bảo tính duy nhất của nghiệm, bởi nhiều tổ hợp tham số khác nhau có thể tạo ra cùng một ảnh quan sát. Thay vì ước lượng tường minh $t$ và $A$ trong quá trình suy luận, LightWaveDehaze học trực tiếp ánh xạ từ ảnh RGB có sương mù sang ảnh RGB đã được khôi phục.
+
+\newpage
+\subsection{Các thách thức}
+\begin{itemize}
+\item Chất lượng phục hồi: loại bỏ lớp sương nhưng vẫn bảo toàn sắc độ, tương phản và chi tiết; tránh tăng cường quá mức, quầng sáng hoặc khuếch đại nhiễu.
+\item Tốc độ suy luận: số ảnh xử lý mỗi giây cần đủ lớn cho các ứng dụng phía sau.
+\item Giới hạn thiết bị biên: Mô hình đủ nhỏ chạy trên thiết bị biên mà vẫn đạt được tốc độ cao
+\end{itemize}
+
+\subsection{Mục tiêu nghiên cứu}
+Mục tiêu tổng quát là phát triển một mô hình khử sương hiệu quả. Các mục tiêu cụ thể gồm: giảm số tham số và GFLOPs; tăng FPS; hạn chế suy giảm chất lượng sau tinh gọn; và kiểm chứng vai trò của từng cải tiến bằng ablation study.
+\themkhoi{\par Trên hai tập SOTS, nhóm đặt ba ngưỡng cụ thể từ giữa kỳ: PSNR từ 25 dB, SSIM từ 0.95 và QSS trên 0.45. QSS kết hợp chất lượng với tốc độ và được định nghĩa ở phần \ref{sec:qss}. Phần \ref{sec:doichieu} đối chiếu kết quả với ba ngưỡng này.}
+
+\subsection{Phạm vi nghiên cứu}
+Thực nghiệm đánh giá LightWaveDehaze trên SOTS-ITS, SOTS-OTS, I-HAZE và O-HAZE, so sánh với sáu mô hình khử sương khác và thực hiện tám thí nghiệm trên SOTS-ITS. Các phép đo được thực hiện trên NVIDIA A100-SXM4-80GB.\them{ Nhóm chưa đo trên thiết bị biên.}
+
+Chất lượng phục hồi được đánh giá bằng PSNR và SSIM; hiệu quả suy luận được đánh giá bằng FPS, số tham số và GFLOPs. Chỉ số QSS được sử dụng để phân tích sự đánh đổi chất lượng-tốc độ trong từng tập dữ liệu.
+
+\subsection{Đóng góp chính của đề tài}
+Các đóng góp chính của nghiên cứu gồm:
+\begin{enumerate}
+\item \xoa{Đề xuất mô hình LightWaveDehaze cho bài toán khử sương ảnh đơn, gồm hai giai đoạn: phục hồi dải tần thấp bằng Haar Wavelet và Mamba để tạo ảnh khử sương thô, sau đó tinh chỉnh chi tiết để thu được ảnh đầu ra.}\them{Xây dựng LightWaveDehaze, một biến thể tinh gọn của WDMamba \cite{wdmamba}. Khung hai giai đoạn và nhánh phục hồi tần số thấp LFRN được kế thừa từ WDMamba; phần nhóm thay đổi là DEN, với số U-Block mỗi group giảm từ sáu xuống hai.}
+\item \xoa{Thiết kế nhánh phục hồi chi tiết gọn nhẹ, cho phép hiệu chỉnh cả đặc trưng trung gian và ảnh đầu ra. Mô hình được huấn luyện dựa trên sai số điểm ảnh và sai số đường biên.}\them{Bổ sung hai residual adapters: FeatureAdapter hiệu chỉnh đặc trưng trong từng group và DetailAdapter hiệu chỉnh ảnh RGB đầu ra. Mô hình được huấn luyện bằng MSE kết hợp L1 và edge loss.}
+\item Đánh giá chất lượng khử sương và tốc độ xử lý trên bốn bộ dữ liệu; thực hiện tám nhóm thí nghiệm để làm rõ vai trò của từng thành phần trong mô hình.
+\end{enumerate}
+\newpage

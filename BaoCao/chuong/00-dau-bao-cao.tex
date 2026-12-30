@@ -1,0 +1,54 @@
+\tableofcontents
+\newpage
+\listoftables
+\listoffigures
+\newpage
+
+\section*{Tóm tắt đề tài}
+\addcontentsline{toc}{section}{Tóm tắt đề tài}
+Khử sương ảnh đơn (single-image dehazing) cho hệ thống camera đòi hỏi cân bằng chất lượng khôi phục và tốc độ xử lý. Nghiên cứu đề xuất LightWaveDehaze, một biến thể tinh gọn của WDMamba, nhằm giảm chi phí inference trong khi duy trì khả năng phục hồi ảnh. Mô hình giữ phân rã Haar Wavelet và nhánh phục hồi tần số thấp dựa trên Mamba, đồng thời rút gọn Detail Enhancement Network (DEN) và bổ sung hai residual adapters: FeatureAdapter trong không gian đặc trưng và DetailAdapter trong không gian RGB. Quá trình huấn luyện sử dụng loss kết hợp MSE, L1 và edge loss.
+
+Thực nghiệm được tiến hành trên SOTS-ITS, SOTS-OTS, I-HAZE và O-HAZE. LightWaveDehaze có 7.458 triệu tham số và 28.57 GFLOPs ở đầu vào $256\times256$\xoa{, giảm tương ứng 33.74\% và 26.44\% so với WDMamba}\them{; số tham số giảm 33.74\% so với WDMamba}. Trên bốn tập dữ liệu, FPS tăng 6.77-33.63\% và SSIM \xoa{tăng ở cả bốn tập}\them{cao hơn 0.0005-0.0059}. PSNR giảm 0.583-0.800 dB trên dữ liệu sương nhân tạo, nhưng tăng 0.610-4.523 dB trên hai tập kiểm thử sương thực\them{; mỗi tập sương thực chỉ có năm ảnh kiểm thử, và các phương pháp đối chứng dùng trọng số công bố, không huấn luyện lại}. Thí nghiệm về adapters cho thấy kết hợp hai mô-đun giúp tăng 0.415 dB so với mạng tinh gọn không sử dụng adapters, đạt 34.628 FPS.\them{ Trên hai tập SOTS, mô hình đạt cả ba ngưỡng mà nhóm đặt ra: PSNR từ 25 dB, SSIM từ 0.95 và QSS trên 0.45.}
+
+Kết quả xác nhận hiệu quả của việc kết hợp tinh gọn nhánh chi tiết với residual adapters, đồng thời cho thấy sự đánh đổi PSNR trên sương nhân tạo. Phạm vi thực nghiệm là single-image dehazing trên GPU NVIDIA A100 80GB RAM\them{; nhóm chưa đo trên thiết bị biên}.
+
+\noindent\textbf{Keywords:} single-image dehazing; image restoration; Haar Wavelet; Mamba; residual adapter; inference efficiency; Edge Camera.
+\newpage
+
+\section*{Danh mục từ viết tắt}
+\addcontentsline{toc}{section}{Danh mục từ viết tắt}
+\begin{center}
+\cobang
+\begin{tabular}{|L{2.4cm}|L{11.4cm}|}
+\hline
+\bh{Viết tắt} & \bh{Tiếng Anh}\\\hline
+CAP & Color Attenuation Prior\\\hline
+CNN & Convolutional Neural Network\\\hline
+DCP & Dark Channel Prior\\\hline
+DEN & Detail Enhancement Network\\\hline
+DWT & Discrete Wavelet Transform\\\hline
+EMA & Exponential Moving Average\\\hline
+FEM & Feature Enhancement Module\\\hline
+FFT & Fast Fourier Transform\\\hline
+FLOPs & Floating-Point Operations\\\hline
+FPS & Frames Per Second\\\hline
+GFLOPs & Giga FLOPs\\\hline
+GT & Ground Truth\\\hline
+HWD & Haar Wavelet Downsampling\\\hline
+ITS / OTS & Indoor / Outdoor Training Set\\\hline
+IWT & Inverse Wavelet Transform\\\hline
+LFRN & Low-Frequency Restoration Network\\\hline
+LFSSBlock & Low-Frequency State Space Block\\\hline
+LL, LH, HL, HH & Wavelet subbands\\\hline
+MAC & Multiply-Accumulate\\\hline
+MHSA & Multi-Head Self-Attention\\\hline
+MSE & Mean Squared Error\\\hline
+PSNR & Peak Signal-to-Noise Ratio\\\hline
+QSS & Quality-Speed Score\\\hline
+RGB & Red, Green, Blue\\\hline
+SOTS & Synthetic Objective Testing Set\\\hline
+SSIM & Structural Similarity Index\\\hline
+SSM & State Space Model\\\hline
+\end{tabular}
+\end{center}
+\newpage

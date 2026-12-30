@@ -1,0 +1,82 @@
+% Báo cáo cuối kỳ Nhóm 20. Biên dịch bằng XeLaTeX (chạy ba lần).
+%
+% Ba chế độ, cùng một nguồn:
+%   sach    (mặc định) bản v2 để nộp
+%   sosanh  tô xanh phần thêm, gạch đỏ phần xóa
+%   goc     nội dung của bản đã nộp trước đây
+% Ví dụ: xelatex -jobname=so-sanh "\def\CheDo{sosanh}\input{main}"
+%
+% \canbosung{...} đánh dấu cam những chỗ còn chờ log của nhóm.
+% Khi đã điền đủ, thay \canbosung{...} bằng nội dung thật.
+\providecommand{\CheDo}{sach}
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{fontspec}
+\usepackage{indentfirst}
+\usepackage{graphicx,xcolor,colortbl}
+\usepackage{array,multirow,float,caption}
+\usepackage[normalem]{ulem}
+\usepackage{tikz}
+\usepackage{etoolbox}
+\usepackage[hidelinks,unicode]{hyperref}
+\hypersetup{pdftitle={Báo cáo cuối kỳ - Các vấn đề hiện đại trong công nghệ thông tin},
+  pdfauthor={Nhóm 20 - Lương Duy Quân, Nguyễn Khánh Việt, Lê Minh Sơn}}
+\graphicspath{{hinh/}}
+
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\listtablename}{Danh sách bảng}
+\renewcommand{\listfigurename}{Danh mục hình ảnh}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\numberwithin{equation}{section}
+\captionsetup{labelsep=colon,skip=8pt}
+\setcounter{tocdepth}{3}
+\emergencystretch=1.5em
+
+% ---- Đánh dấu thay đổi ----
+\definecolor{mauthem}{HTML}{1F5FBF}
+\definecolor{mauxoa}{HTML}{C0392B}
+\definecolor{maucho}{HTML}{C25700}
+\newif\ifgoc \newif\ifsosanh
+\ifdefstring{\CheDo}{goc}{\goctrue}{}
+\ifdefstring{\CheDo}{sosanh}{\sosanhtrue}{}
+\newcounter{canbosung}
+\ifgoc
+  \DeclareRobustCommand{\them}[1]{}
+  \DeclareRobustCommand{\xoa}[1]{#1}
+  \newcommand{\themkhoi}[1]{}
+  \newcommand{\xoakhoi}[1]{#1}
+  \DeclareRobustCommand{\canbosung}[1]{}
+\else\ifsosanh
+  \DeclareRobustCommand{\them}[1]{{\color{mauthem}{}#1}}
+  \DeclareRobustCommand{\xoa}[1]{{\color{mauxoa}\sout{#1}}\,}
+  \newcommand{\themkhoi}[1]{{\color{mauthem}#1\par}}
+  \newcommand{\xoakhoi}[1]{{\color{mauxoa}#1\par}}
+  \DeclareRobustCommand{\canbosung}[1]{\stepcounter{canbosung}{\color{maucho}{}#1}}
+\else
+  \DeclareRobustCommand{\them}[1]{#1}
+  \DeclareRobustCommand{\xoa}[1]{}
+  \newcommand{\themkhoi}[1]{#1}
+  \newcommand{\xoakhoi}[1]{}
+  \DeclareRobustCommand{\canbosung}[1]{\stepcounter{canbosung}{\color{maucho}{}#1}}
+\fi\fi
+\newcommand{\mausosanh}{\ifsosanh\color{mauthem}\fi}
+\pdfstringdefDisableCommands{\def\them#1{#1}\def\xoa#1{}}
+\AtEndDocument{\typeout{SO CHO CAN BO SUNG: \thecanbosung}}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\bh}[1]{\textbf{#1}}
+\newcommand{\cobang}{\footnotesize\renewcommand{\arraystretch}{1.12}}
+
+\begin{document}
+\input{chuong/00-bia}
+\input{chuong/00-dau-bao-cao}
+\input{chuong/01-gioi-thieu}
+\input{chuong/02-co-so-ly-thuyet}
+\input{chuong/03-phuong-phap}
+\input{chuong/04-ket-qua}
+\input{chuong/05-ablation}
+\input{chuong/06-ket-luan}
+\input{chuong/07-tham-khao}
+\end{document}

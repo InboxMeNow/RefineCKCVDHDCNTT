@@ -1,0 +1,326 @@
+\section{Kết quả và phân tích}
+Thực nghiệm được tổ chức theo ba mục tiêu: đánh giá chất lượng khử sương trên dữ liệu sương nhân tạo và sương thực; đo hiệu quả suy luận so với các phương pháp đối chứng; và kiểm chứng vai trò của từng thành phần trong LightWaveDehaze. Hệ thống đánh giá gồm bốn tập dữ liệu, sáu phương pháp đối chứng và tám nhóm ablation trên SOTS-ITS.
+
+\subsection{Thiết lập thực nghiệm}
+\subsubsection{Môi trường thực nghiệm}
+Phần cứng đánh giá là GPU NVIDIA A100-SXM4-80GB và máy chủ x86\_64 với 12 CPU cores.
+
+GFLOPs của mạng khử sương được thống kê với đầu vào $256\times256$, theo quy ước 1 MAC = 2 FLOPs. FPS được phân tích riêng cho từng tập dữ liệu.\canbosung{ Độ phân giải ảnh đầu vào, số lượt warm-up và phạm vi thời gian khi đo FPS trên từng tập chưa được ghi lại, nên FPS chỉ nên so sánh trong cùng một bảng.}
+
+\subsubsection{Bộ dữ liệu}
+\begin{table}[H]
+\caption[Phân chia dữ liệu trong thực nghiệm.]{Số lượng ảnh/cặp ảnh trong các tập huấn luyện, validation và kiểm thử của thực nghiệm.}
+\label{tab:data}
+\centering\cobang
+\begin{tabular}{|L{6.3cm}|l|r|r|r|}
+\hline
+\bh{Dữ liệu huấn luyện / đánh giá} & \bh{Loại sương} & \bh{Train} & \bh{Validation} & \bh{Test}\\\hline
+RESIDE ITS / SOTS-ITS & Nhân tạo & 12,990 & 1,000 & 500\\\hline
+RESIDE OTS / SOTS-OTS & Nhân tạo & 303,950 & 10,000 & 500\\\hline
+I-HAZE & Thực & 25 & 5 & 5\\\hline
+O-HAZE & Thực & 35 & 5 & 5\\\hline
+\end{tabular}
+\end{table}
+
+\paragraph{RESIDE ITS và SOTS-ITS.} RESIDE cung cấp dữ liệu khử sương theo nhiều bối cảnh; ITS là phần huấn luyện trong nhà, SOTS là phần kiểm thử tổng hợp \cite{reside}. Thiết lập trong nhà sử dụng 12,990 ảnh/cặp ảnh huấn luyện, 1,000 ảnh validation và 500 ảnh kiểm thử SOTS-ITS như Bảng \ref{tab:data}. Dữ liệu ghép cặp cho phép huấn luyện trực tiếp theo sai số RGB.
+
+\paragraph{RESIDE OTS và SOTS-OTS.} Thiết lập ngoài trời sử dụng OTS để huấn luyện và SOTS-OTS để kiểm thử trên 500 ảnh sương nhân tạo. Số lượng ảnh huấn luyện và validation lần lượt là 303,950 và 10,000. Khác biệt về chiều sâu, bầu trời và chiếu sáng giữa miền trong nhà và ngoài trời cho phép đánh giá mô hình trong hai điều kiện cảnh quan khác nhau. Kết quả chất lượng và tốc độ được phân tích riêng cho từng miền.
+
+\paragraph{I-HAZE và O-HAZE.} I-HAZE gồm cặp ảnh trong nhà có sương thực và không sương; O-HAZE cung cấp cặp ngoài trời \cite{ihaze,ohaze}. Thực nghiệm sử dụng lần lượt 25 và 35 ảnh/cặp ảnh huấn luyện, cùng năm ảnh validation và năm ảnh kiểm thử cho mỗi tập. Hai bộ dữ liệu đánh giá khả năng phục hồi trên sương thực.\them{ Với năm ảnh kiểm thử, một ảnh khó cũng đủ làm thay đổi giá trị trung bình, nên kết quả trên hai tập này chỉ mang tính tham khảo.}
+
+\subsubsection{Các phương pháp đối chứng}
+Bảng \ref{tab:doichung} giới thiệu sáu mô hình dùng để so sánh.
+\begin{table}[H]
+\caption{Nguyên lý và vai trò của các phương pháp đối chứng.}
+\label{tab:doichung}
+\centering\cobang
+\begin{tabular}{|L{3.1cm}|L{5.1cm}|L{5.1cm}|}
+\hline
+\bh{Phương pháp} & \bh{Nguyên lý chính} & \bh{Vai trò trong so sánh}\\\hline
+DCP \cite{dcp} & Ước lượng độ truyền qua từ kênh tối cục bộ. & Đại diện cho cách khử sương dựa trên thống kê cường độ ảnh.\\\hline
+CAP \cite{cap} & Ước lượng độ sâu từ độ sáng và độ bão hòa. & Đối chiếu với tiên nghiệm suy giảm màu, khác với kênh tối.\\\hline
+GridDehazeNet \cite{grid} & Trao đổi đặc trưng giữa các nhánh tích chập đa tỉ lệ. & Đại diện cho mạng tích chập phục hồi ảnh.\\\hline
+MB-TaylorFormer V2 \cite{mbt} & Xấp xỉ attention bằng khai triển Taylor trên kiến trúc đa nhánh. & Đại diện cho hướng Transformer sử dụng linear attention.\\\hline
+UDPNet \cite{udpnet,depth} & Dùng đặc trưng độ sâu từ Depth Anything V2 để hướng dẫn khử sương. & \xoa{Mô hình đạt kết quả cao nhất hiện tại cho bài toán khử sương.}\them{Đại diện cho hướng dùng thêm thông tin độ sâu; có PSNR cao nhất ở Bảng \ref{tab:its}.}\\\hline
+WDMamba \cite{wdmamba} & Phục hồi dải thấp rồi tinh chỉnh ảnh RGB tái tạo. & Mốc so sánh trực tiếp về chất lượng và chi phí suy luận.\\\hline
+\end{tabular}
+\end{table}
+\themkhoi{Nhóm chạy các mạng học sâu đối chứng bằng trọng số do tác giả công bố, không huấn luyện lại trên cách chia dữ liệu ở Bảng \ref{tab:data}. LightWaveDehaze thì được huấn luyện riêng cho từng tập. Cách so sánh này có lợi cho LightWaveDehaze ở những tập mà trọng số công bố chưa từng học.}\canbosung{ Tệp trọng số cụ thể dùng cho từng tập chưa được ghi lại. Riêng WDMamba, kho mã chính thức chỉ liệt kê trọng số cho Haze4K, RESIDE-6K, NH-HAZE, Dense-Haze và O-HAZE, không có trọng số cho ITS, OTS hay I-HAZE.}
+
+\subsubsection{Cấu hình huấn luyện}
+LightWaveDehaze được khởi tạo từ trọng số ngẫu nhiên và huấn luyện bằng AdamW với hàm loss ở phương trình \eqref{eq:loss}. Bảng \ref{tab:config} trình bày cấu hình tối ưu hóa, tăng cường dữ liệu và lựa chọn checkpoint.
+\begin{table}[H]
+\caption{Cấu hình tối ưu hóa và lựa chọn checkpoint.}
+\label{tab:config}
+\centering\cobang
+\begin{tabular}{|L{4.0cm}|L{9.6cm}|}
+\hline
+\bh{Thành phần} & \bh{Cấu hình}\\\hline
+Optimizer & AdamW, $\beta_1=0.9$, $\beta_2=0.999$, weight decay $10^{-5}$\\\hline
+Batch và tích lũy & Micro-batch 1, tích lũy gradient 2 bước\\\hline
+Gradient clipping & Giới hạn global norm 1.0\\\hline
+EMA & Decay tăng dần, tối đa 0.999\\\hline
+Learning rate & Linear warmup rồi cosine decay, độc lập mỗi stage\\\hline
+Warmup / LR cuối & $\min(200,S/10)$ bước khi stage có $S$ bước; LR cuối khoảng 2\% cực đại\\\hline
+Validation & Mỗi 200 bước và cuối mỗi stage\\\hline
+Early stopping & Patience 8 lần validation không cải thiện, reset theo stage\\\hline
+Checkpoint & PSNR validation cao nhất của mô hình EMA\\\hline
+Augmentation & Random crop, lật ngang/dọc, xoay bội số $90^\circ$ trong giai đoạn crop\\\hline
+Random seed & 2040\\\hline
+\end{tabular}
+\end{table}
+\canbosung{Bảng \ref{tab:config} còn thiếu learning rate cực đại, số stage, số bước của mỗi stage và kích thước crop. Báo cáo cũng chưa ghi mô hình cho I-HAZE và O-HAZE được huấn luyện từ trọng số ngẫu nhiên hay từ trọng số đã học trên RESIDE.}
+
+Mỗi lượt forward sử dụng micro-batch bằng 1, kết hợp tích lũy gradient qua hai bước để đạt batch hiệu dụng bằng 2 trong một tiến trình. Gradient clipping giới hạn global norm ở 1.0. Trọng số EMA được cập nhật để làm trơn biến động khi đánh giá validation:
+\begin{equation}
+\Theta_t^{\mathrm{EMA}}=\mu_t\Theta_{t-1}^{\mathrm{EMA}}+(1-\mu_t)\Theta_t,\qquad \mu_t\le0.999.
+\end{equation}
+Mỗi stage sử dụng linear warmup rồi cosine decay. Validation được thực hiện mỗi 200 bước và cuối stage; checkpoint có PSNR validation cao nhất của mô hình EMA được chọn để đánh giá trên tập kiểm thử. Early stopping sử dụng patience 8 lần validation không cải thiện và được reset khi chuyển stage.
+
+Tăng cường dữ liệu gồm random crop, lật ngang/dọc và xoay theo bội số $90^\circ$ trong giai đoạn huấn luyện bằng crop. Random seed được đặt bằng 2040.
+
+\subsection{Các chỉ số đánh giá}
+\subsubsection{PSNR}
+Với MSE từ phương trình \eqref{eq:mse}, PSNR được định nghĩa
+\begin{equation}
+\mathrm{PSNR}=10\log_{10}\frac{\mathrm{MAX}^2}{\mathrm{MSE}}.
+\end{equation}
+MAX bằng 255 cho ảnh 8-bit hoặc 1 cho ảnh chuẩn hóa nếu MSE dùng cùng miền giá trị. PSNR cao hơn thường chỉ sai số điểm ảnh nhỏ hơn, nhưng không trực tiếp đảm bảo cảm nhận thị giác hoặc hiệu quả downstream.
+
+\subsubsection{SSIM}
+SSIM đánh giá tương đồng về độ sáng, tương phản và cấu trúc \cite{ssim}. Dạng dùng cho hai cửa sổ ảnh $y,j$ là
+\begin{equation}
+\mathrm{SSIM}(y,j)=\frac{(2\mu_y\mu_j+C_1)(2\sigma_{yj}+C_2)}{(\mu_y^2+\mu_j^2+C_1)(\sigma_y^2+\sigma_j^2+C_2)},
+\end{equation}
+trong đó $\mu$ là trung bình, $\sigma^2$ là phương sai và $\sigma_{yj}$ là hiệp phương sai; $C_1=(K_1\,\mathrm{MAX})^2$, $C_2=(K_2\,\mathrm{MAX})^2$ giúp ổn định mẫu số. SSIM bổ sung đánh giá cấu trúc cho PSNR; hai chỉ số được phân tích đồng thời vì có thể biến thiên khác chiều.
+
+\subsubsection{FPS, Parameters và GFLOPs}
+Nếu $n$ ảnh được xử lý trong $T$ giây, thông lượng được tính bởi
+\begin{equation}
+\mathrm{FPS}=n/T,\qquad \mathrm{GFLOPs}=\mathrm{FLOPs}/10^9.
+\end{equation}
+Trong phép đo tuần tự với batch 1 và cùng phạm vi thời gian, 1000/FPS cho độ trễ trung bình tính bằng ms/ảnh. Với xử lý theo batch hoặc bất đồng bộ, thông lượng và độ trễ từng yêu cầu là hai đại lượng khác nhau. Parameters là tổng số phần tử trọng số của mô hình, ở đây báo cáo theo triệu (M). FLOPs của mạng khử sương được thống kê tại đầu vào $256\times256$, theo quy ước 1 MAC = 2 FLOPs.
+
+\subsubsection{Quality-Speed Score}\label{sec:qss}
+Chỉ số bổ trợ của nghiên cứu được tính từ cặp PSNR/FPS trong các bảng kết quả:
+\begin{align}
+\mathrm{QSS}&=\mathrm{FPS}\,\frac{10^{\mathrm{PSNR}/10}}{255^2}.\label{eq:qss}\\
+\frac{10^{\mathrm{PSNR}/10}}{\mathrm{MAX}^2}&=\frac{1}{\left(\prod_{i=1}^{n}\mathrm{MSE}_i\right)^{1/n}}\neq\frac{1}{\frac{1}{n}\sum_i\mathrm{MSE}_i}\label{eq:qssmean}
+\end{align}
+QSS được tính nhất quán từ cặp PSNR/FPS trong từng bảng theo phương trình \eqref{eq:qss}. Chỉ số này được dùng để so sánh cấu hình trong cùng tập dữ liệu, không lấy trung bình qua các tập có điều kiện đánh giá khác nhau.\them{ QSS tăng theo hàm mũ của PSNR và tỉ lệ thuận với FPS, nên giá trị của nó phụ thuộc vào phần cứng đo.}
+
+\subsection{Kết quả trên dữ liệu sương nhân tạo}
+\subsubsection{SOTS-ITS}
+\begin{table}[H]
+\caption[Kết quả trên SOTS-ITS.]{Kết quả trên SOTS-ITS; QSS được tính từ PSNR và FPS.}
+\label{tab:its}
+\centering\cobang
+\begin{tabular}{|L{5.6cm}|r|r|r|r|}
+\hline
+\bh{Phương pháp} & \bh{PSNR (dB)} & \bh{SSIM} & \bh{FPS} & \bh{QSS}\\\hline
+DCP & 21.700 & 0.8915 & 7.8008 & 0.01774\\\hline
+CAP & 22.760 & 0.8833 & 4.1056 & 0.01192\\\hline
+GridDehazeNet & 32.210 & 0.9860 & 18.3750 & 0.47005\\\hline
+MB-TaylorFormer V2 & 35.610 & 0.9873 & 3.6658 & 0.20516\\\hline
+UDPNet & \textbf{37.540} & \textbf{0.9919} & 3.0700 & 0.26795\\\hline
+WDMamba & 30.310 & 0.9686 & 27.5926 & 0.45573\\\hline
+LightWaveDehaze & 29.727 & 0.9691 & \textbf{34.6280} & \textbf{0.50009}\\\hline
+\end{tabular}
+\end{table}
+Ở Bảng \ref{tab:its}, LightWaveDehaze đạt 29.727 dB, 0.9691 SSIM và 34.628 FPS. So với WDMamba, FPS tăng 25.50\%, SSIM tăng 0.0005 nhưng PSNR giảm 0.583 dB. Chiều biến thiên trái nhau của PSNR và SSIM cho thấy mức thay đổi nhỏ về cấu trúc không thể được diễn giải là mọi sai số điểm ảnh đều giảm.
+
+UDPNet đạt PSNR/SSIM cao nhất, với PSNR cao hơn LightWaveDehaze 7.813 dB. MB-TaylorFormer V2 và GridDehazeNet cũng đạt PSNR cao hơn mô hình đề xuất. So với GridDehazeNet, LightWaveDehaze có thông lượng khoảng $1.88\times$ nhưng PSNR thấp hơn 2.483 dB. Như vậy, ưu thế của cấu hình tinh gọn trên SOTS-ITS nằm ở tốc độ. So với WDMamba, mức tăng FPS đủ bù mức giảm PSNR theo công thức QSS, cho thấy điểm đánh đổi phù hợp hơn với mục tiêu hiệu quả suy luận.
+
+\subsubsection{SOTS-OTS}
+Bảng \ref{tab:ots} cho thấy LightWaveDehaze đạt 31.550 dB và 37.580 FPS. So với WDMamba, PSNR giảm 0.800 dB, SSIM tăng 0.0010 và FPS tăng 33.63\%. MB-TaylorFormer V2 có PSNR và SSIM cao nhất, trong khi LightWaveDehaze có FPS và QSS cao nhất trong các hàng được liệt kê.
+\begin{table}[H]
+\caption[Kết quả trên SOTS-OTS.]{Kết quả trên SOTS-OTS; QSS được tính từ PSNR và FPS.}
+\label{tab:ots}
+\centering\cobang
+\begin{tabular}{|L{5.6cm}|r|r|r|r|}
+\hline
+\bh{Phương pháp} & \bh{PSNR (dB)} & \bh{SSIM} & \bh{FPS} & \bh{QSS}\\\hline
+DCP & 17.100 & 0.8623 & 8.1214 & 0.00641\\\hline
+CAP & 21.440 & 0.9211 & 4.2621 & 0.00913\\\hline
+GridDehazeNet & 31.470 & 0.9840 & 18.7870 & 0.40530\\\hline
+MB-TaylorFormer V2 & \textbf{35.390} & \textbf{0.9879} & 3.7802 & 0.20111\\\hline
+UDPNet & 35.260 & 0.9877 & 3.2085 & 0.16566\\\hline
+WDMamba & 32.350 & 0.9739 & 28.1226 & 0.74298\\\hline
+LightWaveDehaze & 31.550 & 0.9749 & \textbf{37.5800} & \textbf{0.82580}\\\hline
+\end{tabular}
+\end{table}
+So với GridDehazeNet, mô hình tăng nhẹ 0.080 dB và có thông lượng xấp xỉ gấp đôi, nhưng SSIM thấp hơn 0.0091. Hai tập sương nhân tạo cho thấy xu hướng nhất quán so với WDMamba: LightWaveDehaze tăng thông lượng và SSIM, đồng thời chấp nhận giảm PSNR. Kết quả này xác định rõ sự đánh đổi khi tinh gọn mạng phục hồi.
+
+\subsection{Kết quả trên dữ liệu sương thực}
+\subsubsection{I-HAZE}
+\begin{table}[H]
+\caption[Kết quả trên I-HAZE.]{Kết quả trên I-HAZE; QSS được tính từ PSNR và FPS.}
+\label{tab:ihaze}
+\centering\cobang
+\begin{tabular}{|L{5.6cm}|r|r|r|r|}
+\hline
+\bh{Phương pháp} & \bh{PSNR (dB)} & \bh{SSIM} & \bh{FPS} & \bh{QSS}\\\hline
+DCP & 11.500 & 0.5886 & 8.9836 & 0.00195\\\hline
+CAP & 15.120 & 0.7348 & 4.7128 & 0.00236\\\hline
+GridDehazeNet & 14.400 & 0.7230 & 19.8740 & 0.00842\\\hline
+MB-TaylorFormer V2 & 11.090 & 0.4775 & 4.4712 & 0.00088\\\hline
+UDPNet & 11.940 & 0.5247 & 4.2184 & 0.00101\\\hline
+WDMamba & 15.480 & 0.8078 & 32.4480 & 0.01762\\\hline
+LightWaveDehaze & \textbf{20.003} & \textbf{0.8137} & \textbf{42.5800} & \textbf{0.06553}\\\hline
+\end{tabular}
+\end{table}
+LightWaveDehaze đạt 20.003 dB, 0.8137 SSIM và 42.580 FPS trên năm ảnh test I-HAZE. So với WDMamba, PSNR tăng 4.523 dB, SSIM tăng 0.0059 và FPS tăng 31.23\%. \xoa{Khác với dữ liệu sương nhân tạo, cấu hình tinh gọn kết hợp huấn luyện thích nghi cải thiện đồng thời chất lượng và thông lượng trên phân chia sương thực trong nhà.}\them{Mức chênh 4.523 dB không nên quy cho kiến trúc. LightWaveDehaze được huấn luyện trên 25 ảnh của chính I-HAZE, còn WDMamba dùng trọng số công bố. Muốn tách phần đóng góp của kiến trúc, cần huấn luyện lại WDMamba trên cùng cách chia.}
+
+\subsubsection{O-HAZE}
+LightWaveDehaze đạt 27.860 dB, 0.9113 SSIM và 17.375 FPS. Chênh lệch với WDMamba là +0.610 dB, +0.0035 SSIM và +6.77\% FPS. Mô hình đạt kết quả cao nhất về PSNR, SSIM và FPS trong các phương pháp so sánh trên cả hai phân chia sương thực.\them{ WDMamba đạt 27.250 dB, gần với mức 27.22 dB trong công bố \cite{wdmamba}, nên so sánh trên O-HAZE sát hơn so với I-HAZE. Tuy vậy, chênh lệch 0.610 dB vẫn chỉ được tính trên năm ảnh.}
+\begin{table}[H]
+\caption[Kết quả trên O-HAZE.]{Kết quả trên O-HAZE; QSS được tính từ PSNR và FPS.}
+\label{tab:ohaze}
+\centering\cobang
+\begin{tabular}{|L{5.6cm}|r|r|r|r|}
+\hline
+\bh{Phương pháp} & \bh{PSNR (dB)} & \bh{SSIM} & \bh{FPS} & \bh{QSS}\\\hline
+DCP & 14.300 & 0.5722 & 6.4763 & 0.00268\\\hline
+CAP & 16.780 & 0.6511 & 3.9736 & 0.00291\\\hline
+GridDehazeNet & 17.320 & 0.6630 & 15.2730 & 0.01267\\\hline
+MB-TaylorFormer V2 & 18.230 & 0.7552 & 3.6894 & 0.00377\\\hline
+UDPNet & 18.270 & 0.7540 & 3.2984 & 0.00341\\\hline
+WDMamba & 27.250 & 0.9078 & 16.2740 & 0.13287\\\hline
+LightWaveDehaze & \textbf{27.860} & \textbf{0.9113} & \textbf{17.3750} & \textbf{0.16325}\\\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\caption[Chi phí Parameters và GFLOPs của các phương pháp.]{Chi phí tính toán của các phương pháp. Mạng khử sương ở $256\times256$; bộ xử lý depth của UDPNet đổi ảnh vuông về $518\times518$. Dấu ``-'' là chưa đo.}
+\label{tab:chiphi}
+\centering\cobang
+\begin{tabular}{|L{5.2cm}|r|r|r|r|}
+\hline
+ & \multicolumn{2}{c|}{\bh{Parameters (M)}} & \multicolumn{2}{c|}{\bh{GFLOPs}}\\\cline{2-5}
+\bh{Phương pháp} & \bh{Khử sương} & \bh{Tổng} & \bh{Khử sương} & \bh{Tổng}\\\hline
+DCP & 0.000 & 0.000 & - & -\\\hline
+CAP & 0.000 & 0.000 & - & -\\\hline
+GridDehazeNet & 0.958 & 0.958 & 46.874 & 46.874\\\hline
+MB-TaylorFormer V2 & 7.296 & 7.296 & 186.799 & 186.799\\\hline
+UDPNet & 13.590 & 111.061 & 246.960 & 627.661\\\hline
+WDMamba & 11.256 & 11.256 & 38.840 & 38.840\\\hline
+LightWaveDehaze & 7.458 & 7.458 & 28.570 & 28.570\\\hline
+\end{tabular}
+\end{table}
+
+\subsection{Đánh giá độ phức tạp tính toán}\label{sec:chiphi}
+Thành phần depth của UDPNet bổ sung 97.471 triệu tham số và 380.701 GFLOPs. Bảng \ref{tab:chiphi} tách chi phí mạng khử sương và chi phí toàn pipeline để làm rõ ảnh hưởng của mô hình phụ trợ. Phạm vi đo FPS đối với bước sinh depth cần được chuẩn hóa khi so sánh tốc độ đầu-cuối.
+
+So với WDMamba, mức giảm tham số và phép toán lần lượt là:
+\begin{align}
+r_P&=100\frac{11.256-7.458}{11.256}=33.74\%,\\
+r_F&=100\frac{38.840-28.570}{38.840}=26.44\%.\label{eq:rf}
+\end{align}
+\canbosung{Mức giảm 26.44\% ở phương trình \eqref{eq:rf} cần được đo lại trước khi sử dụng. Giá trị 38.840 GFLOPs của WDMamba trùng với số trong công trình gốc \cite{wdmamba}, có thể theo quy ước đếm khác. Theo Bảng \ref{tab:dendepth}, mỗi U-Block thêm vào một group làm tăng 9.66 GFLOPs, nên cấu hình sáu U-Block/group ước tính khoảng 67 GFLOPs theo cách đếm của nhóm. FPS cũng cần đối chiếu: WDMamba đạt 27.5926 FPS ở Bảng \ref{tab:its}, nhanh hơn cấu hình bốn U-Block/group ở Bảng \ref{tab:dendepth} (23.460 FPS) dù có nhiều block hơn. Ngoài ra, công trình gốc dùng bốn block/group cho sương thực, nên 11.256 triệu tham số có thể không đúng với mô hình đã chạy trên O-HAZE.}
+
+LightWaveDehaze có GFLOPs thấp nhất trong nhóm mạng sâu được liệt kê nhưng không có số tham số thấp nhất: GridDehazeNet và MB-TaylorFormer V2 đều nhỏ hơn về số trọng số. Hình \ref{fig:chiphi} sử dụng trục log để giữ khả năng đọc cả các mô hình nhỏ lẫn UDPNet có mạng depth.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{chi-phi.pdf}
+\caption[So sánh Parameters và GFLOPs.]{So sánh Parameters và GFLOPs từ Bảng \ref{tab:chiphi}; trục đứng logarithmic. UDP total gồm mạng depth.}
+\label{fig:chiphi}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\ifgoc\includegraphics[width=\textwidth]{pareto-goc.pdf}\else\includegraphics[width=0.94\textwidth]{pareto.pdf}\fi
+\caption[Scatter plot PSNR-FPS trên bốn tập dữ liệu.]{Scatter plot PSNR-FPS của bảy phương pháp theo các bảng kết quả chính; trục FPS logarithmic. Mỗi ô là một tập riêng, không gộp điều kiện đo giữa các tập.}
+\label{fig:pareto}
+\end{figure}
+
+\subsection{Phân tích Quality-Speed Trade-off}
+Hình \ref{fig:pareto} biểu diễn quan hệ PSNR-FPS của bảy phương pháp. Trên dữ liệu nhân tạo, LightWaveDehaze nằm ở vùng thông lượng cao, trong khi các mô hình PSNR cao hơn có tốc độ thấp hơn. Trên hai tập sương thực, mô hình đề xuất đồng thời đạt PSNR và FPS cao hơn các phương pháp đối chứng\them{, với điều kiện so sánh đã nêu ở phần 4.1.3}.
+
+\begin{table}[H]
+\caption[So sánh trực tiếp với WDMamba.]{So sánh trực tiếp LightWaveDehaze với WDMamba; $\Delta$ là thay đổi của model mới LightWaveDehaze so với WDMamba.}
+\label{tab:tructiep}
+\centering\cobang
+\begin{tabular}{|L{2.2cm}|r|r|r|r|r|}
+\hline
+\bh{Tập} & \bh{$\Delta$PSNR} & \bh{$\Delta$SSIM} & \bh{Tăng FPS (\%)} & \bh{QSS đề xuất} & \bh{Tăng QSS (\%)}\\\hline
+SOTS-ITS & $-0.583$ & $+0.0005$ & 25.50 & 0.500089 & 9.73\\\hline
+SOTS-OTS & $-0.800$ & $+0.0010$ & 33.63 & 0.825803 & 11.15\\\hline
+I-HAZE & $+4.523$ & $+0.0059$ & 31.23 & 0.065528 & 271.81\\\hline
+O-HAZE & $+0.610$ & $+0.0035$ & 6.77 & 0.163247 & 22.87\\\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{qss.pdf}
+\caption[So sánh QSS trong từng tập dữ liệu.]{QSS tính theo phương trình \eqref{eq:qss} trên bốn tập dữ liệu. Mỗi ô sử dụng thang giá trị riêng để so sánh các phương pháp trong cùng tập.}
+\label{fig:qss}
+\end{figure}
+
+LightWaveDehaze đạt QSS cao nhất trên cả bốn tập dữ liệu. Mức tăng so với WDMamba lần lượt là 9.73\%, 11.15\%, 271.81\% và 22.87\%.\them{ Mức 271.81\% trên I-HAZE chủ yếu đến từ chênh lệch PSNR, vì QSS tăng theo hàm mũ của PSNR; con số này chịu cùng giới hạn đã nêu ở phần 4.4.1.}
+
+\subsection{\xoa{Kết quả trực quan}\them{Vai trò của hai giai đoạn}}
+Hình \ref{fig:haar} minh họa sự phân tách thông tin giữa dải $LL$ và các dải chi tiết; Hình \ref{fig:swap} cho thấy tác động của $LL$ tới lớp sương và sắc thái tổng thể. Kết hợp với kiến trúc DEN ở Hình \ref{fig:den}, các quan sát này làm rõ vai trò của hai giai đoạn: phục hồi ngữ cảnh ở tần số thấp và tinh chỉnh chi tiết trên ảnh RGB.\them{ Báo cáo chưa có hình so sánh ảnh khôi phục giữa các phương pháp; thiếu sót này được nêu lại ở phần \ref{sec:hanche}.}
+
+\subsection{Phân tích quá trình huấn luyện}
+Quá trình huấn luyện trên SOTS-ITS cho thấy validation PSNR tăng nhanh ở giai đoạn đầu, sau đó mức cải thiện chậm dần quanh 29.7-30 dB; validation SSIM tiến gần 0.97\them{ (Hình \ref{fig:curve})}. Đường train dao động mạnh hơn validation. Cùng với xu hướng tăng của hai chỉ số, kết quả này cho thấy mô hình học được ánh xạ phục hồi và dần tiến tới vùng hội tụ.\them{ PSNR trên tập huấn luyện cũng chỉ dao động quanh 30 dB, xấp xỉ validation. Mô hình vì vậy không có dấu hiệu overfit; giới hạn hiện tại nhiều khả năng nằm ở khả năng khớp dữ liệu hoặc ở cấu hình tối ưu.}
+
+MSE giảm về cỡ $10^{-3}$, nhất quán với xu hướng cải thiện PSNR và SSIM. MSE chỉ là một thành phần của hàm loss ở phương trình \eqref{eq:loss}; hai thành phần L1 và edge tiếp tục điều chỉnh sai số tuyệt đối và sai phân cục bộ. Quan hệ giữa các chỉ số trung bình được diễn giải theo phương trình \eqref{eq:qssmean}.
+
+Checkpoint cuối cho đánh giá được lựa chọn bằng PSNR validation của trọng số EMA, kết hợp early stopping với patience 8 lần validation.\canbosung{ Trên Hình \ref{fig:curve}, vạch early stopping nằm ở khoảng epoch 168 nhưng đường cong được vẽ tới epoch 220; lý do chưa được ghi lại.}
+
+\themkhoi{%
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\textwidth]{duong-cong-psnr.png}\\[4pt]
+\includegraphics[width=0.86\textwidth]{duong-cong-ssim.png}\\[4pt]
+\includegraphics[width=0.86\textwidth]{duong-cong-mse.png}
+\caption[Đường cong huấn luyện trên SOTS-ITS.]{Đường cong huấn luyện trên SOTS-ITS, từ trên xuống: PSNR, SSIM và MSE. Vạch đứt dọc là thời điểm early stopping.}
+\label{fig:curve}
+\end{figure}
+}
+
+Các kết quả trên bốn tập dữ liệu cho thấy lợi ích thông lượng so với WDMamba, nhưng thay đổi PSNR phụ thuộc miền dữ liệu. Các nhóm ablation ở Phần 5 tiếp tục kiểm tra vai trò của từng thành phần trong cấu hình đã chọn.
+
+\themkhoi{%
+\subsection{Đối chiếu với mục tiêu}\label{sec:doichieu}
+Bảng \ref{tab:muctieu} đặt kết quả cạnh ba ngưỡng đã nêu ở phần 1.4. LightWaveDehaze đạt cả ba ngưỡng trên SOTS-ITS và SOTS-OTS. Hai tập sương thực không nằm trong mục tiêu ban đầu. Nếu áp cùng ngưỡng, O-HAZE chỉ đạt PSNR, còn I-HAZE không đạt ngưỡng nào.
+
+\begin{table}[H]
+\caption[Kết quả so với ba ngưỡng mục tiêu.]{Kết quả của LightWaveDehaze so với ba ngưỡng mục tiêu. Ngưỡng chỉ được đặt cho hai tập SOTS; hai hàng cuối để tham khảo.}
+\label{tab:muctieu}
+\centering\cobang\mausosanh
+\begin{tabular}{|L{4.0cm}|L{2.9cm}|L{2.9cm}|L{2.9cm}|}
+\hline
+\bh{Tập} & \bh{PSNR $\ge$ 25 dB} & \bh{SSIM $\ge$ 0.95} & \bh{QSS $>$ 0.45}\\\hline
+SOTS-ITS & 29.727 (đạt) & 0.9691 (đạt) & 0.50009 (đạt)\\\hline
+SOTS-OTS & 31.550 (đạt) & 0.9749 (đạt) & 0.82580 (đạt)\\\hline
+I-HAZE (tham khảo) & 20.003 (dưới) & 0.8137 (dưới) & 0.06553 (dưới)\\\hline
+O-HAZE (tham khảo) & 27.860 (đạt) & 0.9113 (dưới) & 0.16325 (dưới)\\\hline
+\end{tabular}
+\end{table}
+
+Đạt ngưỡng chưa đồng nghĩa với vượt trội. Trên SOTS-ITS, GridDehazeNet và WDMamba cũng đạt cả ba ngưỡng, với QSS lần lượt là 0.47005 và 0.45573. Phần LightWaveDehaze cải thiện là nâng QSS lên 0.50009 nhờ tốc độ cao hơn, đổi lại PSNR thấp hơn WDMamba 0.583 dB. Mục tiêu triển khai trên Edge Camera chưa được kiểm chứng, vì mọi phép đo đều thực hiện trên A100.
+
+Để biết các phép đo đối chứng đáng tin đến đâu, Bảng \ref{tab:congbo} so kết quả của nhóm với số do tác giả công bố. GridDehazeNet và WDMamba khớp tốt. MB-TaylorFormer V2 và UDPNet lại thấp hơn công bố từ 3.86 đến 7.23 dB. Nguyên nhân có thể nằm ở khâu tiền xử lý, độ phân giải đánh giá, tệp trọng số hoặc cách tính PSNR. Khi chưa tìm ra nguyên nhân, các so sánh với hai mô hình này trong Bảng \ref{tab:its}, \ref{tab:ots} và \ref{tab:ohaze} cần được đọc thận trọng.
+
+\begin{table}[H]
+\caption[PSNR nhóm đo so với công bố.]{PSNR (dB) nhóm đo so với công bố. Theo số tham số, bản được đối chiếu là MB-TaylorFormer V2-L và UDPNet trên nền FSNet.}
+\label{tab:congbo}
+\centering\cobang\mausosanh
+\begin{tabular}{|L{4.6cm}|l|r|r|r|}
+\hline
+\bh{Phương pháp} & \bh{Tập} & \bh{Nhóm đo} & \bh{Công bố} & \bh{Chênh lệch}\\\hline
+GridDehazeNet \cite{grid} & SOTS-ITS & 32.21 & 32.16 & $+0.05$\\\hline
+GridDehazeNet \cite{grid} & SOTS-OTS & 31.47 & 30.86 & $+0.61$\\\hline
+MB-TaylorFormer V2 \cite{mbt} & SOTS-ITS & 35.61 & 42.84 & $-7.23$\\\hline
+MB-TaylorFormer V2 \cite{mbt} & SOTS-OTS & 35.39 & 39.25 & $-3.86$\\\hline
+MB-TaylorFormer V2 \cite{mbt} & O-HAZE & 18.23 & 25.43 & $-7.20$\\\hline
+UDPNet \cite{udpnet} & SOTS-ITS & 37.54 & 43.30 & $-5.76$\\\hline
+UDPNet \cite{udpnet} & SOTS-OTS & 35.26 & 40.53 & $-5.27$\\\hline
+WDMamba \cite{wdmamba} & O-HAZE & 27.25 & 27.22 & $+0.03$\\\hline
+\end{tabular}
+\end{table}
+}
+\newpage

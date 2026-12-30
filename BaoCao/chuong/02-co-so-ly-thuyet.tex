@@ -1,0 +1,55 @@
+\section{Cơ sở lý thuyết}
+Từ bài toán khử sương đã phát biểu ở Phần 1, chương này giải thích ba nguyên lý dùng trong mô hình: tách ảnh thành các dải tần, tổng hợp thông tin giữa các vùng ảnh và hiệu chỉnh. Các nguyên lý này dẫn tới cách phân chia quá trình phục hồi thành hai giai đoạn.\them{ Phần cuối chương điểm lại các công trình liên quan.}
+
+\subsection{Biến đổi Haar Wavelet và các dải tần}
+Phép biến đổi Haar Wavelet (DWT) chia mỗi kênh màu thành các khối $2\times2$. Với mỗi khối, dải tần số thấp $LL$ ghi lại mức sáng chung của bốn điểm ảnh, còn ba dải chi tiết $LH$, $HL$, $HH$ ghi lại sự chênh lệch giữa chúng. Vì vậy, trong Hình \ref{fig:haar}, ta vẫn nhận ra bố cục của cảnh ở dải $LL$, còn đường biên và kết cấu nổi rõ hơn ở các dải chi tiết.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{haar.png}
+\caption[Phân rã Haar thành bốn dải LL, LH, HL, HH.]{Minh họa phân rã Haar thành LL, LH, HL, HH. Màu và tương phản của dải con chỉ phục vụ hiển thị, không phải số đo năng lượng phổ.}
+\label{fig:haar}
+\end{figure}
+
+Gọi bốn giá trị trong một khối là $\left[\begin{smallmatrix}a&b\\c&d\end{smallmatrix}\right]$. Hệ số $LL$ được tính từ tổng của bốn giá trị, còn ba hệ số chi tiết được tính từ hiệu giữa các nhóm điểm ảnh:
+\begin{align}
+LL&=(a+b+c+d)/2, & LH&=(-a+b-c+d)/2,\\
+HL&=(-a-b+c+d)/2, & HH&=(a-b-c+d)/2.
+\end{align}
+Chẳng hạn, nếu bốn điểm ảnh sáng như nhau thì cả ba hệ số chi tiết đều bằng 0. Nếu hai điểm bên phải sáng hơn hai điểm bên trái, hệ số $LH$ sẽ khác 0. Mỗi khối tạo ra một giá trị cho mỗi dải, nên chiều cao và chiều rộng của mỗi dải đều bằng một nửa kích thước ban đầu. Khi giữ đủ bốn dải, phép biến đổi ngược (IWT) khôi phục được ảnh gốc.
+
+Dải $LL$ có liên quan gì đến sương? Trong thí nghiệm ở Hình \ref{fig:swap}, lấy một cặp ảnh có sương và ảnh sạch của cùng một cảnh, hoán đổi dải $LL$ rồi ghép lại với ba dải chi tiết của từng ảnh \cite{wdmamba}. Dù các dải chi tiết không đổi, màu sắc và độ rõ của màn sương trong ảnh tái tạo vẫn thay đổi theo dải $LL$. Quan sát này giải thích vì sao mô hình phục hồi $LL$ trước.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{hoan-doi-ll.png}
+\caption[Thí nghiệm hoán đổi LL kế thừa từ WDMamba.]{Minh họa hoán đổi LL ở sương nhân tạo và sương thực theo WDMamba \cite{wdmamba}, làm cơ sở lựa chọn nhánh phục hồi tần số thấp.}
+\label{fig:swap}
+\end{figure}
+
+\subsection{Mô hình không gian trạng thái và Mamba}
+Mô hình không gian trạng thái mô tả một chuỗi đầu vào thông qua trạng thái ẩn. Ở bước $k$, đầu vào $u_k$ và trạng thái trước đó $h_{k-1}$ quyết định trạng thái mới $h_k$ và đầu ra $o_k$:
+\begin{equation}
+h_k=\bar{A}_kh_{k-1}+\bar{B}_ku_k,\qquad o_k=C_kh_k+Du_k.
+\end{equation}
+Trong Mamba, một số hệ số cập nhật phụ thuộc vào đầu vào, cho phép mô hình chọn thông tin cần giữ từ các bước trước \cite{mamba}. Khi các vị trí trên ảnh được sắp thành chuỗi để quét, trạng thái mang thông tin từ những vùng đã đi qua đến vị trí hiện tại. Cơ chế này giúp liên hệ các vùng ở xa nhau mà không cần lập ma trận tương tác cho mọi cặp vị trí. Với kích thước trạng thái cố định, độ phức tạp tăng tuyến tính theo độ dài chuỗi thay vì bình phương như transformers truyền thống.
+
+\subsection{Ước lượng chênh lệch trong phục hồi ảnh}
+Gọi $Q$ là một ước lượng của ảnh sạch $J$. Thay vì dự đoán lại toàn bộ ảnh, một nhánh hiệu chỉnh chỉ cần ước lượng phần chênh lệch $\Delta$ để tạo đầu ra $Y=Q+\Delta$. Chẳng hạn, nếu màu nền đã đúng nhưng đường biên còn mờ, phần hiệu chỉnh có thể tập trung vào các điểm ảnh quanh đường biên. Khi $\Delta=0$, đầu ra giữ nguyên $Q$.
+
+Nguyên lý này cũng áp dụng cho feature map: một nhánh học lượng điều chỉnh để cộng vào đặc trưng ban đầu. Điểm khác biệt là phần dư trên ảnh trực tiếp thay đổi giá trị RGB, còn phần dư trên đặc trưng tác động tới biểu diễn mà các lớp tiếp theo dùng để tái tạo ảnh.
+
+\subsection{Nguyên lý phục hồi ảnh hai giai đoạn}
+Trong cách tiếp cận của nhóm, giai đoạn đầu phục hồi dải $LL$, sau đó dùng IWT ghép dải thấp đã phục hồi với ba dải chi tiết để tạo ảnh RGB thô $I_0$. Mạng xử lý dải thấp chỉ làm việc trên một phần tư số vị trí không gian; ảnh tái tạo vẫn có kích thước ban đầu. Giai đoạn sau tinh chỉnh trực tiếp trên $I_0$ để khôi phục những chi tiết chưa được xử lý tốt ở giai đoạn đầu.\them{ Cách chia hai giai đoạn này kế thừa từ WDMamba \cite{wdmamba}.}
+
+\themkhoi{%
+\subsection{Công trình liên quan}
+Các phương pháp khử sương sớm dựa vào tiên nghiệm về ảnh. DCP \cite{dcp} ước lượng độ truyền sáng từ kênh tối cục bộ, còn CAP \cite{cap} suy ra độ sâu từ độ sáng và độ bão hòa. Hai cách này không cần huấn luyện mạng sâu, nhưng kết quả phụ thuộc vào việc cảnh có thỏa giả định hay không.
+
+Các mạng học sâu học ánh xạ khử sương từ dữ liệu ghép cặp. GridDehazeNet \cite{grid} trao đổi đặc trưng giữa các nhánh tích chập đa tỉ lệ. MB-TaylorFormer V2 \cite{mbt} dùng khai triển Taylor để xấp xỉ attention với chi phí tuyến tính. UDPNet \cite{udpnet} đưa thêm đặc trưng độ sâu từ Depth Anything V2 \cite{depth} vào mạng khử sương, đổi lại phải chạy thêm một mạng ước lượng độ sâu.
+
+WDMamba \cite{wdmamba} là công trình gần nhất với đề tài và là nền của LightWaveDehaze. Mô hình này phục hồi dải tần số thấp bằng Mamba, sau đó tinh chỉnh ảnh bằng DEN gồm ba group. Theo công bố, mỗi group có sáu block cho sương nhân tạo và bốn block cho sương thực, và quá trình huấn luyện có thêm self-guided contrastive regularization. LightWaveDehaze giữ nhánh tần số thấp, rút gọn DEN và thay cách huấn luyện này bằng MSE kết hợp L1 và edge loss.
+
+HazeWaveNet \cite{hazewavenet} cũng theo hướng wavelet gọn nhẹ cho thiết bị biên. Bài báo công bố 0.42 triệu tham số, 41.42 dB trên SOTS-ITS và 12.3 FPS trên Jetson Nano với ảnh $256\times256$. Nhóm chưa chạy lại mô hình này nên không đưa vào các bảng so sánh, nhưng đây là mốc cần đối chiếu khi chuyển sang thiết bị biên.
+}
+\newpage
